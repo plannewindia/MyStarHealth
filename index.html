@@ -1,0 +1,945 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#534AB7">
+<title>My Star Health</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f4f3fb;color:#222;font-size:14px}
+header{position:sticky;top:0;z-index:5;background:#534AB7;color:#fff;padding:12px 10px;display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:50px}
+header h1{flex:1;min-width:0;margin:0;font-size:16px;font-weight:600;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+header .left,header .rightbox{flex:0 0 auto}
+header .rightbox{display:flex;gap:4px}
+.hbtn{background:#fff;color:#534AB7;border:none;border-radius:999px;padding:5px 9px;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap}
+.ibtn{background:transparent;border:none;color:#fff;font-size:20px;cursor:pointer;padding:2px 6px}
+main{max-width:480px;margin:0 auto;padding:10px}
+.board{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
+.card{border:2px solid transparent;border-radius:10px;padding:7px 4px;text-align:center;cursor:pointer;font:inherit}
+.card b{display:block;font-size:17px}.card span{font-size:11px}
+.c-teal{background:#E1F5EE;color:#085041}.c-green{background:#EAF3DE;color:#27500A}
+.c-coral{background:#FAECE7;color:#712B13}.c-amber{background:#FAEEDA;color:#633806}
+.card.on{border-color:#534AB7}
+.toolbar{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+.toolbar input[type=search]{flex:1;min-width:120px;padding:7px 9px;border:1px solid #ccc;border-radius:8px;font-size:13px}
+.btn{background:#fff;border:1px solid #bbb;border-radius:8px;padding:6px 9px;font-size:12px;cursor:pointer}
+.btn.primary{background:#534AB7;color:#fff;border-color:#534AB7}
+.btn.danger{color:#A32D2D;border-color:#E24B4A}
+table{width:100%;border-collapse:collapse;background:#fff;table-layout:auto}
+th,td{border:0.5px solid #999;padding:6px 4px;text-align:left;font-size:12px;white-space:normal;word-break:break-word}
+th{background:#E6F1FB;color:#0C447C;font-weight:600;text-align:center}
+td.c{text-align:center}
+tr.renewed{background:#EAF3DE}tr.grace{background:#FCEBEB}tr.upcoming{background:#E6F1FB}
+a.name{color:inherit;font-weight:600;text-decoration:none}
+.hint{font-size:12px;color:#777;text-align:center;margin:8px 0}
+.section{background:#fff;border-radius:12px;padding:10px;margin-top:10px;border:0.5px solid #ccc}
+.section h3{margin:0 0 6px;font-size:14px;color:#534AB7}
+.field td:first-child{width:40%;font-weight:600;background:#F1EFE8}
+.banner{background:#FAEEDA;color:#633806;border-radius:8px;padding:8px;font-size:13px;margin:8px 0}
+.rem{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px;border-radius:8px;background:#FAEEDA;color:#633806;margin-bottom:6px;font-size:13px}
+.rem.bd{background:#EEEDFE;color:#3C3489}
+.row{display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap}
+input,select,textarea{font:inherit;font-size:13px;padding:7px 8px;border:1px solid #bbb;border-radius:8px;width:100%;background:#fff}
+textarea{min-height:60px}
+.modes{display:flex;gap:4px;margin-bottom:8px}
+.modes button{flex:1;font-size:11px;padding:7px 2px;border-radius:999px;border:none;cursor:pointer;background:#eee;color:#555}
+.modes button.on{background:#534AB7;color:#fff;font-weight:600}
+.err{color:#A32D2D;font-size:12px;min-height:16px;margin:4px 0}
+.ok{color:#3B6D11;font-size:12px;margin:4px 0}
+.tablewrap{overflow-x:auto;border-radius:10px;border:0.5px solid #ccc}
+.lbl{font-size:12px;color:#555;margin:6px 0 2px}
+</style>
+</head>
+<body>
+
+<header>
+  <button class="ibtn left" id="backBtn" hidden aria-label="Back">&#8592;</button>
+  <h1 id="title">My Star Health</h1>
+  <div class="rightbox">
+    <button class="hbtn" id="settingsBtn">Settings</button>
+    <button class="hbtn" id="addBtn">+ Add</button>
+  </div>
+</header>
+
+<main>
+  <!-- LIST SCREEN -->
+  <section id="listScreen">
+    <div class="board">
+      <button class="card c-teal" data-filter="upcoming"><span>Upcoming</span><b id="cUp">0</b></button>
+      <button class="card c-green" data-filter="renewed"><span>Renewed</span><b id="cRen">0</b></button>
+      <button class="card c-coral" data-filter="grace"><span>Grace / Lapsed</span><b id="cGrace">0</b></button>
+      <button class="card c-amber" data-filter="all"><span>Total</span><b id="cAll">0</b></button>
+    </div>
+
+    <div class="row" style="margin-top:0">
+      <button class="btn primary" id="remBtn" style="flex:1">Reminders due (<span id="remCount">0</span>)</button>
+    </div>
+
+    <div class="toolbar" style="margin-top:10px">
+      <input type="search" id="search" placeholder="Search customer name">
+      <button class="btn" id="csvBtn">CSV</button>
+      <button class="btn" id="backupBtn">Backup</button>
+      <label class="btn">Restore<input type="file" id="restoreFile" accept="application/json" hidden></label>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead id="thead"></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p class="hint">Tap a customer name to see full details.</p>
+  </section>
+
+  <!-- REMINDERS SCREEN -->
+  <section id="remindersScreen" hidden>
+    <div class="section" style="margin-top:0">
+      <h3>Reminders due (<span id="remCount2">0</span>)</h3>
+      <div id="remList"></div>
+    </div>
+  </section>
+
+  <!-- MESSAGE PANEL (shared) -->
+  <section id="sendPanel" class="section" hidden>
+    <h3 id="sendTitle">Message</h3>
+    <textarea id="sendMsg" style="min-height:110px"></textarea>
+    <div class="row" style="margin-top:6px">
+      <button class="btn" data-send="wa" style="flex:1">WhatsApp</button>
+      <button class="btn" data-send="wab" style="flex:1">WhatsApp Business</button>
+      <button class="btn" data-send="sms" style="flex:1">SMS</button>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <button class="btn" data-send="share" style="flex:1">Other apps</button>
+      <button class="btn" data-send="copy" style="flex:1">Copy</button>
+    </div>
+    <div class="row"><button class="btn" id="sendClose" style="flex:1">Close</button></div>
+  </section>
+
+  <!-- DETAIL SCREEN -->
+  <section id="detailScreen" hidden>
+    <div id="detailBody"></div>
+    <div id="updateBox"></div>
+  </section>
+
+  <!-- ADD / EDIT SCREEN -->
+  <section id="formScreen" hidden>
+    <div class="modes" id="modes">
+      <button data-mode="manual" class="on">Manual</button>
+      <button data-mode="pdf">From PDF</button>
+    </div>
+    <div class="section" id="pdfBox" hidden>
+      <h3>Upload renewal notice or policy PDF</h3>
+      <input type="file" id="pdfFile" accept="application/pdf">
+      <div id="pdfMsg" class="ok"></div>
+    </div>
+    <div class="section">
+      <h3>Customer details</h3>
+      <div class="lbl">Customer name *</div>
+      <input id="f_name">
+      <div class="row" style="margin-top:6px">
+        <div style="flex:1"><div class="lbl">Customer ID</div><input id="f_custId"></div>
+        <div style="flex:1"><div class="lbl">Mobile *</div><input id="f_mobile" inputmode="tel" autocomplete="tel"></div>
+      </div>
+      <button class="btn" id="pickBtn" style="width:100%;margin-bottom:6px">Pick mobile from contacts</button>
+      <div class="lbl">Email</div>
+      <input id="f_email" inputmode="email">
+      <div class="lbl">Product *</div>
+      <select id="f_product"></select>
+      <div class="row" style="margin-top:6px">
+        <div style="flex:1"><div class="lbl">Policy number</div><input id="f_policyNo"></div>
+        <div style="flex:1"><div class="lbl">Inception date (DD/MM/YYYY)</div><input id="f_inception"></div>
+      </div>
+      <div class="row">
+        <div style="flex:1"><div class="lbl">Current period start</div><input id="f_start"></div>
+        <div style="flex:1"><div class="lbl">Policy end date *</div><input id="f_renewal"></div>
+      </div>
+      <div class="row">
+        <div style="flex:1"><div class="lbl">Premium (Rs.) *</div><input id="f_premium" inputmode="numeric"></div>
+        <div style="flex:1"><div class="lbl">Sum insured (Rs.)</div><input id="f_sum" inputmode="numeric"></div>
+      </div>
+      <div class="row">
+        <div style="flex:1"><div class="lbl">Bonus (Rs.)</div><input id="f_bonus" inputmode="numeric"></div>
+        <div style="flex:1"><div class="lbl">Add-on (Rs.)</div><input id="f_addon" inputmode="numeric"></div>
+      </div>
+      <div class="lbl">Members, one per line: Name | DD/MM/YYYY | Relation</div>
+      <textarea id="f_members" placeholder="SHARAD GAWADE | 01/06/1958 | Father"></textarea>
+      <div class="err" id="formErr"></div>
+      <div class="row">
+        <button class="btn" id="cancelForm" style="flex:1">Cancel</button>
+        <button class="btn primary" id="saveForm" style="flex:1">Save customer</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SETTINGS SCREEN -->
+  <section id="settingsScreen" hidden>
+    <div class="section" style="margin-top:0">
+      <h3>Products</h3>
+      <div class="row">
+        <input id="newProduct" placeholder="New product name">
+        <button class="btn primary" id="addProductBtn">Add</button>
+      </div>
+      <div id="productList"></div>
+    </div>
+    <div class="section">
+      <h3>Message templates</h3>
+      <p class="hint" style="text-align:left;margin:0 0 6px">Placeholders: {name} customer, {member} member, {date} renewal date</p>
+      <div class="lbl">Renewal, 30 days before</div><textarea id="t_renew30"></textarea>
+      <div class="lbl">Renewal, 15 days before</div><textarea id="t_renew15"></textarea>
+      <div class="lbl">Renewal, 7 days before</div><textarea id="t_renew7"></textarea>
+      <div class="lbl">Birthday, 7 days before a member's birthday</div><textarea id="t_birthday"></textarea>
+      <div class="row" style="margin-top:8px">
+        <button class="btn" id="resetTpl" style="flex:1">Reset defaults</button>
+        <button class="btn primary" id="saveTpl" style="flex:1">Save templates</button>
+      </div>
+      <div class="ok" id="tplMsg"></div>
+    </div>
+  </section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+const KEY = 'msh_star_v2', OLD_KEY = 'msh_star_v1';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MONTHS = {jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+const DEFAULT_PRODUCTS = ['Star Health Assure', 'Super Star', 'Star Comprehensive', 'Star Family Health', 'Star Health Optima', 'Star Senior Citizen Red Carpet'];
+const DEFAULT_TEMPLATES = {
+  renew30: 'नमस्कार {name}, आपला Mediclaim renewal 30 दिवसांवर आला आहे ({date}). कृपया वेळेत नूतनीकरण करा. धन्यवाद.',
+  renew15: 'नमस्कार {name}, आपला Mediclaim renewal 15 दिवसांवर आला आहे ({date}). कृपया वेळेत नूतनीकरण करा. धन्यवाद.',
+  renew7:  'नमस्कार {name}, आपला Mediclaim renewal 7 दिवसांवर आला आहे ({date}). कृपया लवकर नूतनीकरण करा. धन्यवाद.',
+  birthday: 'Happy Birthday {member}! Plan आयुष्यभर प्रत्येक वाढदिवसाला 1 लाख रुपये मिळतील फिक्स. (बाँड पेपर वर लिहून) अधिक माहितीसाठी संपर्क साधा.'
+};
+
+/* ---------- dates ---------- */
+const iso = (y,m,d) => `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+const todayISO = () => { const d = new Date(); return iso(d.getFullYear(), d.getMonth()+1, d.getDate()); };
+const toDate = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const daysUntil = s => Math.round((toDate(s) - toDate(todayISO())) / 864e5);
+const fmt = s => { if (!s) return '—'; const [y,m,d] = s.split('-'); return `${d}/${m}/${y}`; };
+const addYear = s => { const [y,m,d] = s.split('-').map(Number); return iso(y+1, m, d); };
+const dmyDash = (d, mon, y) => iso(+y, MONTHS[mon.toLowerCase()], +d);
+function parseDMY(str) {
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec((str||'').trim());
+  if (!m) return '';
+  const d = +m[1], mo = +m[2], y = +m[3];
+  const dt = new Date(y, mo-1, d);
+  if (dt.getDate() !== d || dt.getMonth() !== mo-1) return '';
+  return iso(y, mo, d);
+}
+function ageOf(dob) {
+  if (!dob) return '';
+  const t = new Date(), b = toDate(dob);
+  let a = t.getFullYear() - b.getFullYear();
+  if (t < new Date(t.getFullYear(), b.getMonth(), b.getDate())) a--;
+  return a;
+}
+function nextBirthday(dob) {
+  const [, m, d] = dob.split('-').map(Number);
+  const t = new Date(), today = new Date(t.getFullYear(), t.getMonth(), t.getDate());
+  let bd = new Date(t.getFullYear(), m-1, d);
+  if (bd < today) bd = new Date(t.getFullYear()+1, m-1, d);
+  return iso(bd.getFullYear(), bd.getMonth()+1, bd.getDate());
+}
+const uid = () => 'x' + Math.random().toString(36).slice(2, 10);
+const digits = num => { let n = String(num || '').replace(/\D/g, ''); if (n.length === 10) n = '91' + n; return n; };
+const fill = (tpl, vars) => String(tpl || '').replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
+
+/* ---------- storage ---------- */
+function normalize(c) {
+  c.members = (c.members || []).map(m => typeof m === 'string'
+    ? { id: uid(), name: m.split(',')[0].trim(), dobISO: '', rel: '' }
+    : { id: m.id || uid(), name: m.name || '', dobISO: m.dobISO || '', rel: m.rel || '' });
+  c.inceptionISO = c.inceptionISO || c.startISO || '';
+  c.renewedOn = c.renewedOn || '';
+  c.email = c.email || '';
+  c.product = c.product || c.plan || '';
+  c.renewalHistory = c.renewalHistory || [];
+  c.reminderLog = c.reminderLog || [];
+  c.sentStages = c.sentStages || {};
+  c.birthdaySent = c.birthdaySent || {};
+  c.cycleRenewed = !!c.cycleRenewed;
+  if (c.cycleRenewed && daysUntil(c.dueISO) <= 30) c.cycleRenewed = false;
+  return c;
+}
+function load() {
+  try {
+    const v2 = localStorage.getItem(KEY);
+    if (v2) { const s = JSON.parse(v2); s.customers.forEach(normalize); return s; }
+  } catch (e) {}
+  let old = { customers: [] };
+  try { old = JSON.parse(localStorage.getItem(OLD_KEY) || '{"customers":[]}'); } catch (e) {}
+  old.customers.forEach(normalize);
+  return { customers: old.customers, products: [...DEFAULT_PRODUCTS], templates: { ...DEFAULT_TEMPLATES } };
+}
+let st = load();
+st.products = st.products || [...DEFAULT_PRODUCTS];
+st.templates = Object.assign({}, DEFAULT_TEMPLATES, st.templates || {});
+const save = () => localStorage.setItem(KEY, JSON.stringify(st));
+const find = id => st.customers.find(c => c.id === id);
+
+/* ---------- state ---------- */
+let screen = 'list', filter = 'upcoming', query = '', current = null, editingId = null, pendingUpd = null, sendCtx = null, addMode = 'manual';
+
+/* ---------- renewal and birthday logic ---------- */
+const inPending = c => { const d = daysUntil(c.dueISO); return !c.cycleRenewed && d >= -30 && d <= 30; };
+const isGrace = c => !c.cycleRenewed && daysUntil(c.dueISO) < 0;
+const FILTERS = { upcoming: inPending, renewed: c => c.cycleRenewed, grace: isGrace, all: () => true };
+
+// returns 30, 15 or 7 when a renewal reminder is due now, else null
+function renewalStage(c) {
+  if (c.cycleRenewed) return null;
+  const d = daysUntil(c.dueISO);
+  if (d < 0) return null;
+  const sent = c.sentStages[c.dueISO] || [];
+  const cands = [30, 15, 7].filter(s => d <= s && !sent.includes(s));
+  return cands.length ? Math.min(...cands) : null;
+}
+
+function reminderItems() {
+  const out = [];
+  st.customers.forEach(c => {
+    const s = renewalStage(c);
+    if (s) out.push({ kind: 'renew', c, s });
+    c.members.forEach(m => {
+      if (!m.dobISO) return;
+      const bd = nextBirthday(m.dobISO);
+      const d = daysUntil(bd);
+      if (d >= 0 && d <= 7 && !c.birthdaySent[m.id + '|' + bd]) out.push({ kind: 'bday', c, m, bd });
+    });
+  });
+  return out;
+}
+
+function markSent(ctx, channel) {
+  const c = ctx.c;
+  if (ctx.kind === 'renew') {
+    if (ctx.s) {
+      const sent = c.sentStages[c.dueISO] = c.sentStages[c.dueISO] || [];
+      [30, 15, 7].forEach(x => { if (x >= ctx.s && !sent.includes(x)) sent.push(x); });
+    }
+    c.reminderLog.push({ at: todayISO(), channel, kind: ctx.s ? 'Renewal ' + ctx.s + '-day' : 'Renewal (manual)', forDue: c.dueISO });
+  } else {
+    c.birthdaySent[ctx.m.id + '|' + ctx.bd] = true;
+    c.reminderLog.push({ at: todayISO(), channel, kind: 'Birthday: ' + ctx.m.name, forDue: c.dueISO });
+  }
+  save();
+}
+
+function openSend(ctx) {
+  let text, title;
+  if (ctx.kind === 'renew') {
+    text = fill(st.templates['renew' + (ctx.s || 30)], { name: ctx.c.name, date: fmt(ctx.c.dueISO) });
+    title = `Renewal message: ${ctx.c.name}`;
+  } else {
+    text = fill(st.templates.birthday, { member: ctx.m.name, name: ctx.c.name });
+    title = `Birthday message: ${ctx.m.name} (${ctx.c.name})`;
+  }
+  sendCtx = ctx;
+  $('#sendTitle').textContent = title;
+  $('#sendMsg').value = text;
+  $('#sendPanel').hidden = false;
+  $('#sendPanel').scrollIntoView({ behavior: 'smooth' });
+}
+
+function sendVia(ch) {
+  if (!sendCtx) return;
+  const c = sendCtx.c, msg = $('#sendMsg').value;
+  if (ch === 'wa' || ch === 'wab' || ch === 'sms') {
+    const n = digits(c.mobile);
+    if (!n) { alert('No mobile number saved for this customer.'); return; }
+    if (ch === 'wa') window.open(`https://wa.me/${n}?text=${encodeURIComponent(msg)}`, '_blank');
+    else if (ch === 'wab') location.href = `intent://send/?phone=${n}&text=${encodeURIComponent(msg)}#Intent;scheme=smsto;package=com.whatsapp.w4b;end`;
+    else location.href = `sms:+${n}?body=${encodeURIComponent(msg)}`;
+    const label = ch === 'wa' ? 'WhatsApp' : ch === 'wab' ? 'WhatsApp Business' : 'SMS';
+    markSent(sendCtx, label);
+  } else if (ch === 'share') {
+    if (navigator.share) navigator.share({ text: msg }).catch(() => {});
+    else alert(msg);
+    markSent(sendCtx, 'Other apps');
+  } else {
+    if (navigator.clipboard) navigator.clipboard.writeText(msg).then(() => alert('Message copied'));
+    else alert(msg);
+    markSent(sendCtx, 'Copied');
+  }
+  $('#sendPanel').hidden = true;
+  sendCtx = null;
+  refresh();
+}
+
+function setRenewed(c, val) {
+  if (val && !c.cycleRenewed) {
+    const prevDue = c.dueISO, prevRen = c.renewedOn;
+    c.renewedOn = todayISO();
+    c.dueISO = addYear(prevDue);
+    c.renewalHistory.push({ renewedOn: c.renewedOn, prevDue, newDue: c.dueISO, prevRenewedOn: prevRen });
+    c.cycleRenewed = true;
+  } else if (!val && c.cycleRenewed) {
+    const last = c.renewalHistory.pop();
+    if (last) { c.dueISO = last.prevDue; c.renewedOn = last.prevRenewedOn || ''; }
+    c.cycleRenewed = false;
+  }
+  save();
+}
+
+/* ---------- screens ---------- */
+function show(name) {
+  screen = name;
+  ['list', 'detail', 'form', 'settings', 'reminders'].forEach(n => { $('#' + n + 'Screen').hidden = n !== name; });
+  $('#sendPanel').hidden = true;
+  $('#backBtn').hidden = name === 'list';
+  $('#addBtn').hidden = name !== 'list';
+  $('#settingsBtn').hidden = name !== 'list';
+  $('#title').textContent = {
+    list: 'My Star Health', detail: 'Customer details', settings: 'Settings', reminders: 'Reminders due',
+    form: editingId ? 'Edit customer' : 'Add customer'
+  }[name];
+}
+
+function refresh() {
+  if (screen === 'list' || screen === 'reminders') renderList();
+  else if (screen === 'detail') renderDetail();
+}
+
+/* ---------- list ---------- */
+function renderList() {
+  st.customers.forEach(normalize);
+  $('#cUp').textContent = st.customers.filter(inPending).length;
+  $('#cRen').textContent = st.customers.filter(c => c.cycleRenewed).length;
+  $('#cGrace').textContent = st.customers.filter(isGrace).length;
+  $('#cAll').textContent = st.customers.length;
+  document.querySelectorAll('.card').forEach(b => b.classList.toggle('on', b.dataset.filter === filter));
+
+  const items = reminderItems();
+  $('#remCount').textContent = items.length;
+  $('#remCount2').textContent = items.length;
+  $('#remList').innerHTML = items.map((it, i) => it.kind === 'renew'
+    ? `<div class="rem"><span>${esc(it.c.name)}: ${it.s}-day renewal reminder (due ${fmt(it.c.dueISO)})</span><button class="btn primary" data-rem="${i}">Message</button></div>`
+    : `<div class="rem bd"><span>${esc(it.m.name)} (${esc(it.c.name)}): birthday on ${fmt(it.bd)}</span><button class="btn primary" data-rem="${i}">Message</button></div>`
+  ).join('') || '<p class="hint">No reminders due right now.</p>';
+
+  const list = st.customers
+    .filter(FILTERS[filter])
+    .filter(c => !query || c.name.toLowerCase().includes(query))
+    .sort((a, b) => a.dueISO.localeCompare(b.dueISO));
+
+  $('#thead').innerHTML = filter === 'all'
+    ? `<tr><th>No.</th><th>Customer name</th><th>Inception</th><th>Renewed on</th><th>Policy end date</th></tr>`
+    : `<tr><th>No.</th><th>Customer name</th><th>Policy end date</th></tr>`;
+
+  $('#rows').innerHTML = list.map((c, i) => {
+    const d = daysUntil(c.dueISO);
+    const cls = c.cycleRenewed ? 'renewed' : d < 0 ? 'grace' : filter === 'upcoming' ? 'upcoming' : '';
+    const name = `<a class="name" href="#" data-open="${c.id}">${esc(c.name)}</a>`;
+    return filter === 'all'
+      ? (c.cycleRenewed
+          ? `<tr class="${cls}"><td class="c">${i+1}</td><td>${name}</td><td></td><td></td><td class="c">${fmt(c.dueISO)}</td></tr>`
+          : `<tr class="${cls}"><td class="c">${i+1}</td><td>${name}</td><td class="c">${fmt(c.inceptionISO)}</td><td class="c">${fmt(c.renewedOn)}</td><td class="c">${fmt(c.dueISO)}</td></tr>`)
+      : `<tr class="${cls}"><td class="c">${i+1}</td><td>${name}</td><td class="c">${fmt(c.dueISO)}</td></tr>`;
+  }).join('') || `<tr><td colspan="5" class="c" style="padding:24px">No customers here</td></tr>`;
+}
+
+$('#remBtn').onclick = () => { show('reminders'); renderList(); };
+$('#remList').addEventListener('click', e => {
+  const b = e.target.closest('[data-rem]'); if (!b) return;
+  openSend(reminderItems()[+b.dataset.rem]);
+});
+$('#rows').addEventListener('click', e => {
+  const a = e.target.closest('[data-open]'); if (!a) return;
+  e.preventDefault(); current = a.dataset.open; show('detail'); renderDetail();
+});
+document.querySelectorAll('.card').forEach(b => b.addEventListener('click', () => { filter = b.dataset.filter; renderList(); }));
+$('#search').addEventListener('input', e => { query = e.target.value.trim().toLowerCase(); renderList(); });
+document.querySelectorAll('[data-send]').forEach(b => b.onclick = () => sendVia(b.dataset.send));
+$('#sendClose').onclick = () => { $('#sendPanel').hidden = true; sendCtx = null; };
+
+/* ---------- detail ---------- */
+function renderDetail() {
+  const c = find(current); if (!c) { show('list'); renderList(); return; }
+  const d = daysUntil(c.dueISO);
+  const st2 = c.cycleRenewed ? ['Renewed', '#3B6D11'] : d < 0 ? ['Grace / Lapsed', '#A32D2D'] : d <= 30 ? ['Upcoming', '#185FA5'] : ['Scheduled', '#3B6D11'];
+  const row = (k, v) => `<tr class="field"><td>${k}</td><td>${v || '—'}</td></tr>`;
+  const memberRows = c.members.length
+    ? c.members.map(m => `<tr><td style="white-space:normal">${esc(m.name)}</td><td class="c">${m.dobISO ? fmt(m.dobISO) : '—'}</td><td class="c">${m.dobISO ? ageOf(m.dobISO) : '—'}</td><td class="c">${esc(m.rel) || '—'}</td></tr>`).join('')
+    : '<tr><td colspan="4" class="c">No members saved</td></tr>';
+
+  $('#detailBody').innerHTML = `
+    <div class="section" style="margin-top:0">
+      <h3>${esc(c.name)}</h3>
+      <table class="field"><tbody>
+        ${row('Status', `<span style="color:${st2[1]};font-weight:600">${st2[0]}</span>`)}
+        ${row('Customer ID', esc(c.custId))}
+        ${row('Mobile', esc(c.mobile))}
+        ${row('Email', esc(c.email))}
+        ${row('Product', esc(c.product))}
+        ${row('Policy number', esc(c.policyNo))}
+        ${row('Date of inception', fmt(c.inceptionISO))}
+        ${row('Current period start', fmt(c.startISO))}
+        ${row('Policy end date', fmt(c.dueISO) + (c.cycleRenewed ? '' : ` (${d} days)`))}
+        ${row('Last renewed on', fmt(c.renewedOn))}
+        ${row('Premium (Rs.)', esc(c.premium))}
+        ${row('Sum insured (Rs.)', esc(c.sum))}
+        ${row('Bonus (Rs.)', esc(c.bonus))}
+        ${row('Add-on (Rs.)', esc(c.addon))}
+      </tbody></table>
+      <div class="row" style="margin-top:8px">
+        <button class="btn primary" id="msgBtn" style="flex:1">Send renewal message</button>
+      </div>
+      <label class="row" style="align-items:center;gap:8px;margin-top:8px;font-size:13px">
+        <input type="checkbox" id="renewBox" ${c.cycleRenewed ? 'checked' : ''} style="width:auto"> Mark as renewed
+      </label>
+    </div>
+
+    <div class="section">
+      <h3>Policy members</h3>
+      <table><thead><tr><th style="width:40%">Name</th><th style="width:22%">Date of birth</th><th style="width:12%">Age</th><th style="width:26%">Relation</th></tr></thead>
+      <tbody>${memberRows}</tbody></table>
+    </div>
+
+    <div class="section">
+      <h3>Reminder history</h3>
+      <table><thead><tr><th>Date</th><th>Channel</th><th>Type</th></tr></thead><tbody>
+        ${c.reminderLog.length ? c.reminderLog.slice().reverse().map(l => `<tr><td class="c">${fmt(l.at)}</td><td class="c">${esc(l.channel)}</td><td>${esc(l.kind)}</td></tr>`).join('') : '<tr><td colspan="3" class="c">No reminders sent yet</td></tr>'}
+      </tbody></table>
+    </div>
+
+    <div class="section">
+      <h3>Renewal history</h3>
+      <table><thead><tr><th>Renewed on</th><th>Old end date</th><th>New end date</th></tr></thead><tbody>
+        ${c.renewalHistory.length ? c.renewalHistory.slice().reverse().map(r => `<tr><td class="c">${fmt(r.renewedOn)}</td><td class="c">${fmt(r.prevDue)}</td><td class="c">${fmt(r.newDue)}</td></tr>`).join('') : '<tr><td colspan="3" class="c">No renewals yet</td></tr>'}
+      </tbody></table>
+    </div>
+
+    <div class="row" style="margin-top:10px">
+      <button class="btn" id="editBtn" style="flex:1">Edit details</button>
+      <button class="btn danger" id="deleteBtn" style="flex:1">Delete customer</button>
+    </div>`;
+
+  $('#msgBtn').onclick = () => openSend({ kind: 'renew', c, s: renewalStage(c) || (d <= 7 ? 7 : d <= 15 ? 15 : 30) });
+  $('#renewBox').onchange = e => { setRenewed(c, e.target.checked); renderDetail(); };
+  $('#editBtn').onclick = () => openForm(c.id);
+  $('#deleteBtn').onclick = () => {
+    if (!confirm(`Delete ${c.name}? This cannot be undone.`)) return;
+    st.customers = st.customers.filter(x => x.id !== c.id); save();
+    show('list'); renderList();
+  };
+  renderUpdateBox(c);
+}
+
+/* ---------- update an existing customer from a new PDF ---------- */
+function renderUpdateBox(c) {
+  pendingUpd = null;
+  $('#updateBox').innerHTML = `
+    <div class="section">
+      <h3>Update from new PDF</h3>
+      <p class="hint" style="margin:0 0 6px;text-align:left">Upload a renewal notice or policy document. You will see the changes before anything is saved.</p>
+      <input type="file" id="updFile" accept="application/pdf">
+      <div id="updMsg" class="ok"></div>
+      <div id="updPreview"></div>
+    </div>`;
+  $('#updFile').onchange = async e => {
+    const file = e.target.files[0]; if (!file) return;
+    $('#updMsg').textContent = 'Reading PDF…';
+    try {
+      pendingUpd = parsePdf(await pdfText(file));
+      $('#updMsg').textContent = '';
+      showUpdPreview(c, pendingUpd);
+    } catch (err) { $('#updMsg').textContent = 'Could not read this PDF.'; }
+  };
+}
+
+function showUpdPreview(c, d) {
+  const same = (a, b) => String(a ?? '') === String(b ?? '');
+  const newMembers = (d.members || []).map(m => `${m.name} | ${m.dobISO ? fmt(m.dobISO) : ''} | ${m.rel}`).join('; ');
+  const oldMembers = c.members.map(m => `${m.name} | ${m.dobISO ? fmt(m.dobISO) : ''} | ${m.rel}`).join('; ');
+  const rows = [
+    ['Customer name', c.name, d.name],
+    ['Customer ID', c.custId, d.custId],
+    ['Mobile', c.mobile, d.mobile],
+    ['Email', c.email, d.email],
+    ['Product', c.product, d.plan],
+    ['Policy number', c.policyNo, d.policyNo],
+    ['Inception date', fmt(c.inceptionISO), d.inceptionISO ? fmt(d.inceptionISO) : ''],
+    ['Current period start', fmt(c.startISO), d.startISO ? fmt(d.startISO) : ''],
+    ['Policy end date', fmt(c.dueISO), d.dueISO ? fmt(d.dueISO) : ''],
+    ['Premium (Rs.)', c.premium, d.premium],
+    ['Sum insured (Rs.)', c.sum, d.sum],
+    ['Bonus (Rs.)', c.bonus, d.bonus],
+    ['Members', oldMembers, newMembers],
+  ].filter(([, o, n]) => n && !same(o, n));
+
+  const box = $('#updPreview');
+  if (!rows.length) { box.innerHTML = `<p class="hint">No changes found in this PDF.</p>`; return; }
+  const willRenew = d.dueISO && d.dueISO > c.dueISO;
+  box.innerHTML = `
+    <table style="margin-top:8px">
+      <thead><tr><th style="width:30%">Field</th><th style="width:35%">Current</th><th style="width:35%">New</th></tr></thead>
+      <tbody>${rows.map(([k, o, n]) => `<tr><td>${esc(k)}</td><td>${esc(o) || '—'}</td><td style="color:#0F6E56;font-weight:600">${esc(n)}</td></tr>`).join('')}</tbody>
+    </table>
+    ${willRenew ? `<div class="banner">The new end date is later than the current one. The record will be marked as renewed and the old date kept in renewal history.</div>` : ''}
+    <div class="row" style="margin-top:8px">
+      <button class="btn" id="cancelUpd" style="flex:1">Cancel</button>
+      <button class="btn primary" id="applyUpd" style="flex:1">Apply changes</button>
+    </div>`;
+  $('#cancelUpd').onclick = () => { pendingUpd = null; box.innerHTML = ''; $('#updFile').value = ''; $('#updMsg').textContent = ''; };
+  $('#applyUpd').onclick = () => applyUpd(c.id);
+}
+
+function applyUpd(id) {
+  const c = find(id), d = pendingUpd;
+  if (!c || !d) return;
+  if (d.dueISO && d.dueISO > c.dueISO) {
+    const prevRen = c.renewedOn;
+    c.renewedOn = d.startISO || todayISO();
+    c.renewalHistory.push({ renewedOn: c.renewedOn, prevDue: c.dueISO, newDue: d.dueISO, prevRenewedOn: prevRen });
+    c.cycleRenewed = true;
+    c.dueISO = d.dueISO;
+  }
+  ['name', 'custId', 'mobile', 'email', 'policyNo', 'premium', 'sum', 'bonus'].forEach(k => { if (d[k]) c[k] = d[k]; });
+  if (d.plan) c.product = d.plan;
+  if (d.inceptionISO) c.inceptionISO = d.inceptionISO;
+  if (d.startISO) c.startISO = d.startISO;
+  if (d.members && d.members.length) {
+    c.members = d.members.map(m => {
+      const old = c.members.find(o => o.name === m.name && (o.dobISO || '') === (m.dobISO || ''));
+      return { id: old ? old.id : uid(), name: m.name, dobISO: m.dobISO || '', rel: m.rel || '' };
+    });
+  }
+  if (d.plan) addProduct(d.plan);
+  save();
+  pendingUpd = null;
+  renderDetail();
+}
+
+/* ---------- add / edit form ---------- */
+const FORM_IDS = { name: 'f_name', custId: 'f_custId', mobile: 'f_mobile', email: 'f_email', policyNo: 'f_policyNo', inceptionISO: 'f_inception', startISO: 'f_start', dueISO: 'f_renewal', premium: 'f_premium', sum: 'f_sum', bonus: 'f_bonus', addon: 'f_addon' };
+
+function addProduct(name) {
+  const n = (name || '').trim();
+  if (!n) return '';
+  const hit = st.products.find(p => p.toLowerCase() === n.toLowerCase());
+  if (hit) return hit;
+  st.products.push(n);
+  return n;
+}
+
+function fillProducts(selected) {
+  const sel = $('#f_product');
+  const list = [...st.products];
+  if (selected && !list.includes(selected)) list.push(selected);
+  sel.innerHTML = '<option value="">— select product —</option>' + list.map(p => `<option ${p === selected ? 'selected' : ''}>${esc(p)}</option>`).join('');
+}
+
+function membersToText(ms) {
+  return ms.map(m => [m.name, m.dobISO ? fmt(m.dobISO) : '', m.rel].join(' | ')).join('\n');
+}
+function textToMembers(txt, oldMembers) {
+  return txt.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+    const [name, dob, rel] = l.split('|').map(s => (s || '').trim());
+    const dobISO = parseDMY(dob);
+    const old = oldMembers.find(o => o.name === name && (o.dobISO || '') === dobISO);
+    return { id: old ? old.id : uid(), name, dobISO, rel: rel || '' };
+  });
+}
+
+function openForm(id) {
+  editingId = id || null;
+  const c = id ? find(id) : null;
+  $('#formErr').textContent = '';
+  $('#pdfMsg').textContent = '';
+  $('#pdfFile').value = '';
+  Object.values(FORM_IDS).forEach(fid => { $('#' + fid).value = ''; });
+  $('#f_members').value = '';
+  if (c) {
+    Object.entries(FORM_IDS).forEach(([k, fid]) => {
+      const v = c[k];
+      $('#' + fid).value = k.endsWith('ISO') ? (v ? fmt(v) : '') : (v ?? '');
+    });
+    $('#f_mobile').value = c.mobile || '';
+    $('#f_members').value = membersToText(c.members);
+  }
+  fillProducts(c ? c.product : '');
+  $('#modes').hidden = !!c;
+  setMode('manual');
+  show('form');
+}
+
+function setMode(m) {
+  addMode = m;
+  document.querySelectorAll('.modes button').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
+  $('#pdfBox').hidden = m !== 'pdf';
+}
+document.querySelectorAll('.modes button').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+
+function readForm() {
+  const g = id => $('#' + id).value.trim();
+  const name = g('f_name');
+  const mobile = g('f_mobile');
+  const dueISO = parseDMY(g('f_renewal'));
+  const premium = g('f_premium');
+  const inceptionISO = g('f_inception') ? parseDMY(g('f_inception')) : '';
+  const startISO = g('f_start') ? parseDMY(g('f_start')) : '';
+  const product = g('f_product');
+  if (!name) return 'Customer name is required.';
+  if (digits(mobile).length < 10) return 'Mobile number needs at least 10 digits.';
+  if (!product) return 'Please select a product.';
+  if (!dueISO) return 'Policy end date must be DD/MM/YYYY.';
+  if (g('f_inception') && !inceptionISO) return 'Inception date must be DD/MM/YYYY.';
+  if (g('f_start') && !startISO) return 'Start date must be DD/MM/YYYY.';
+  if (!premium) return 'Premium is required.';
+  return {
+    name, custId: g('f_custId'), mobile, email: g('f_email'), product,
+    policyNo: g('f_policyNo'), inceptionISO, startISO, dueISO, premium,
+    sum: g('f_sum'), bonus: g('f_bonus'), addon: g('f_addon'),
+    membersText: $('#f_members').value
+  };
+}
+
+function saveForm() {
+  const r = readForm();
+  if (typeof r === 'string') { $('#formErr').textContent = r; return; }
+  $('#formErr').textContent = '';
+  addProduct(r.product);
+  if (editingId) {
+    const c = find(editingId);
+    const { membersText, ...rest } = r;
+    Object.assign(c, rest, { members: textToMembers(membersText, c.members) });
+    save(); current = c.id; editingId = null;
+    show('detail'); renderDetail();
+    return;
+  }
+  const { membersText, ...rest } = r;
+  st.customers.push(normalize(Object.assign({
+    id: 'c' + Date.now(), cycleRenewed: false, renewedOn: '', renewalHistory: [], reminderLog: [], sentStages: {}, birthdaySent: {}
+  }, rest, { members: textToMembers(membersText, []) })));
+  save();
+  editingId = null;
+  show('list'); renderList();
+}
+
+function leaveForm() {
+  if (editingId) { const id = editingId; editingId = null; current = id; show('detail'); renderDetail(); return; }
+  show('list'); renderList();
+}
+
+$('#addBtn').onclick = () => openForm(null);
+$('#cancelForm').onclick = leaveForm;
+$('#backBtn').onclick = () => {
+  if (screen === 'form') leaveForm();
+  else if (screen === 'detail' || screen === 'settings' || screen === 'reminders') { show('list'); renderList(); }
+};
+$('#saveForm').onclick = saveForm;
+
+$('#pickBtn').onclick = async () => {
+  if (!('contacts' in navigator) || !navigator.contacts.select) {
+    alert('Your browser cannot open the phone contacts directly. Tap the Mobile box and choose the number from the suggestions above the keyboard, or type it.');
+    $('#f_mobile').focus(); return;
+  }
+  try {
+    const res = await navigator.contacts.select(['tel'], { multiple: false });
+    if (res[0] && res[0].tel && res[0].tel[0]) $('#f_mobile').value = res[0].tel[0];
+  } catch (e) {}
+};
+
+/* ---------- PDF reading ---------- */
+async function pdfText(file) {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+  let text = '';
+  for (let p = 1; p <= pdf.numPages; p++) {
+    const tc = await (await pdf.getPage(p)).getTextContent();
+    text += tc.items.map(i => i.str).join(' ') + ' ';
+  }
+  return text.replace(/\s+/g, ' ');
+}
+
+// Patterns tuned on Star Health renewal notices, individual and family floater policies.
+function parsePdf(text) {
+  const o = {};
+  let m;
+  // only the customer's part of the document; the intermediary and fulfiller contact numbers come later
+  const cut = text.search(/Intermediary|Fulfiller/i);
+  const head = cut > 0 ? text.slice(0, cut) : text;
+
+  // policy holder name: several label variants, mixed-case names, and the address block of the letter
+  if ((m = /Customer Name\s*:\s*([A-Z][A-Z .]{2,}?)\s+Cust/.exec(text)) ||
+      (m = /Customer Name\s*:\s*([A-Za-z][A-Za-z .]{2,}?)\s+(?:Cust|Proposer|SAC|Issuing|Intermediary|Customer)/i.exec(text)) ||
+      (m = /Proposer Name\s*:\s*([A-Za-z][A-Za-z .]{2,}?)\s+(?:Issuing|Proposer|Phone|Customer|Address|Fulfiller|SAC)/i.exec(text)) ||
+      (m = /Name of the Proposer\s*:\s*([A-Za-z][A-Za-z .]{2,}?)\s+(?:Policy|Number|Name|Customer)/i.exec(text)) ||
+      (m = /To,\s*(?:IMPORTANT\s+)?([A-Za-z][A-Za-z .]{2,}?),/i.exec(text)) ||
+      (m = /([A-Z][A-Z .]{2,}?)\s+Zonal Office/.exec(text))) o.name = m[1].trim();
+
+  // Customer ID must contain a digit, so the word GSTIN is never taken as an ID
+  if ((m = /Customer\s*Code\s*:\s*([A-Z]{0,2}\d[A-Z0-9]{4,})/i.exec(text)) || (m = /Proposer Code\s*:\s*([A-Z]{0,2}\d[A-Z0-9]{4,})/i.exec(text))) o.custId = m[1];
+
+  if ((m = /Renewal Endorsement No\s*:?\s*(\d{10,})/.exec(text)) ||
+      (m = /Policy No\s*:\s*(\d{10,})/.exec(text)) ||
+      (m = /Policy Number\s*:\s*(\d{10,})/.exec(text))) o.policyNo = m[1];
+
+  if ((m = /renewal on\s+(\d{2})-([A-Za-z]{3})-(\d{4})/i.exec(text)) ||
+      (m = /Midnight Of\s+(\d{2})-([A-Za-z]{3})-(\d{4})/i.exec(text))) o.dueISO = dmyDash(m[1], m[2], m[3]);
+
+  if ((m = /From\s*:\s*(\d{2})-([A-Za-z]{3})-(\d{4})/.exec(text))) o.startISO = dmyDash(m[1], m[2], m[3]);
+
+  if ((m = /Inception\s*of first policy\s*:?\s*(\d{2})-([A-Za-z]{3})-(\d{4})/i.exec(text))) o.inceptionISO = dmyDash(m[1], m[2], m[3]);
+
+  if ((m = /Total Renewal Premium\s+([\d,]+)/.exec(text)) || (m = /Total Premium\s*:\s*Rs\.\s*([\d,]+)/.exec(text))) o.premium = m[1];
+
+  if ((m = /Basic Floater Sum Insured\s*:\s*Rs\.\s*([\d,]+)/.exec(text))) o.sum = m[1];
+  if ((m = /Bonus\s*:\s*Rs\.\s*([\d,]+)/.exec(text))) o.bonus = m[1];
+  // sum insured must be an amount in rupee format, not a customer ID or a number like 8
+  if (!o.sum && (m = /(?:Self|Spouse|Daughter|Son)\s+(\d{1,2},\d{2},\d{3}|\d{1,3},\d{3})\s+([\d,]+(?:\s\d{1,2})*)/.exec(text))) {
+    o.sum = m[1];
+    o.bonus = o.bonus || m[2].replace(/\s/g, '');
+  }
+  if (!o.sum && (m = /(?:Father|Mother)\s+([\d,]+)\s+[\d,]+\s+Add-on/.exec(text))) o.sum = m[1];
+
+  if ((m = /Company Limited\s+([A-Za-z ]{1,40}?)\s+Unique Identification/.exec(text)) ||
+      (m = /your ([A-Za-z ]{1,30}?) is due for renewal/.exec(text)) ||
+      (m = /Type of Policy\s*:\s*(.+?)\s+Entered by/.exec(text))) o.plan = m[1].trim();
+
+  // mobile: only when printed in full (masked values like 94XXXXXX57 are skipped)
+  let mm = /Mobile\s*:\s*(\d{10})(?![\d\/])/i.exec(head) || /Phone No\s*:\s*(\d{10})(?![\d\/])/i.exec(head);
+  if (mm) o.mobile = mm[1];
+  // email: taken as printed, masked or not; only Star Health's own addresses are skipped
+  const emails = [...head.matchAll(/E-?mail Id\s*:\s*([A-Za-z0-9._+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})/gi)]
+    .map(x => x[1]).filter(e => !/starhealth/i.test(e));
+  if (emails.length) o.email = emails[0];
+
+  // members, several layouts; each row gives name, date of birth and relation
+  const found = [];
+  const add = (name, dob, rel) => {
+    name = (name || '').trim(); if (!name) return;
+    // policy wording such as "No PED Declared" or disease names is not a member
+    if (/PED|Declared|Disease|diseases|Diabetes|Hypertension|Calculous|Existing|Mellitus|complications/i.test(name)) return;
+    if (!found.some(f => f.name === name && f.dobISO === dob)) found.push({ name, dobISO: dob, rel });
+  };
+  const REL = '(Self|Spouse|Daughter|Son|Father|Mother)';
+  // "1 MANASI MILIND MORE Female 08-Jul-1982 43 Self", "2 Milind More Male 28-Aug-1974 51 Spouse"
+  const reA = new RegExp('\\d\\s+([A-Za-z][A-Za-z .]+?)\\s+(?:Male|Female)\\s+(\\d{2}-[A-Za-z]{3}-\\d{4})\\s+\\d+\\s+' + REL, 'g');
+  while ((m = reA.exec(text))) add(m[1], dmyDash(...m[2].split('-')), m[3]);
+  // "Male 37 PI0007427751 24-Dec-2024 Harshal Sharad Gawade 26-Jun-1988 Self"
+  const reB = new RegExp('(?:Male|Female)\\s+\\d+\\s+\\S+\\s+\\d{2}-[A-Za-z]{3}-\\d{4}\\s+([A-Za-z][A-Za-z .]+?)\\s+(\\d{2}-[A-Za-z]{3}-\\d{4})\\s+' + REL, 'g');
+  while ((m = reB.exec(text))) add(m[1], dmyDash(...m[2].split('-')), m[3]);
+  // "Male 01-Jun-1958 67 Father ME0459706513 24-Dec-2024 SHARAD GAWADE Pre Existing"
+  const reC = /(?:Male|Female)\s+(\d{2}-[A-Za-z]{3}-\d{4})\s+\d+\s+([A-Za-z]+)\s+\S+\s+\d{2}-[A-Za-z]{3}-\d{4}\s+(?!Pre\s)([A-Za-z][A-Za-z .]+?)\s+(?=Pre Existing|Details)/g;
+  while ((m = reC.exec(text))) add(m[3], dmyDash(...m[1].split('-')), m[2]);
+  // renewal notice table: "2 KALPANA GAWADE 28-Sep-1965 61 Mother"
+  const reD = new RegExp('\\d\\s+([A-Z][A-Z .]+?)\\s+(\\d{2}-[A-Za-z]{3}-\\d{4})\\s+\\d+\\s+' + REL, 'g');
+  while ((m = reD.exec(text))) add(m[1], dmyDash(...m[2].split('-')), m[3]);
+  // Fallback: names from the "Details of Insured Persons" section when the row layout is not recognised
+  if (!found.length) {
+    const s = text.indexOf('Details of Insured Persons');
+    if (s >= 0) {
+      const e = text.indexOf('Nominee Details', s);
+      const sec = text.slice(s, e > s ? e : s + 1500);
+      const reN = /(?:^|\s)\d\s+([A-Za-z][A-Za-z .]{2,}?)\s+(?=Male|Female|Pre Existing|\d{2}-[A-Za-z]{3}-\d{4})/g;
+      let k;
+      while ((k = reN.exec(sec))) add(k[1], '', '');
+    }
+  }
+  if (found.length) o.members = found;
+
+  // Proposer name, used as the customer name when the notice has no separate "Customer Name"
+  if ((m = /Proposer Name\s*:\s*([A-Za-z][A-Za-z .]{2,}?)\s+(?:Issuing|Proposer|Phone|Customer|Address)/i.exec(text))) o.proposer = m[1].trim();
+  if (!o.name && o.proposer) o.name = o.proposer;
+
+  return o;
+}
+
+function fillForm(d) {
+  if (d.name) $('#f_name').value = d.name;
+  if (d.custId) $('#f_custId').value = d.custId;
+  if (d.mobile) $('#f_mobile').value = d.mobile;
+  if (d.email) $('#f_email').value = d.email;
+  if (d.policyNo) $('#f_policyNo').value = d.policyNo;
+  if (d.inceptionISO) $('#f_inception').value = fmt(d.inceptionISO);
+  if (d.startISO) $('#f_start').value = fmt(d.startISO);
+  if (d.dueISO) $('#f_renewal').value = fmt(d.dueISO);
+  if (d.premium) $('#f_premium').value = d.premium;
+  if (d.sum) $('#f_sum').value = d.sum;
+  if (d.bonus) $('#f_bonus').value = d.bonus;
+  if (d.members) $('#f_members').value = membersToText(d.members);
+  if (d.plan) fillProducts(addProduct(d.plan));
+}
+
+$('#pdfFile').onchange = async e => {
+  const file = e.target.files[0]; if (!file) return;
+  $('#pdfMsg').textContent = 'Reading PDF…';
+  try {
+    const data = parsePdf(await pdfText(file));
+    fillForm(data);
+    const n = Object.keys(data).length;
+    $('#pdfMsg').textContent = `Filled ${n} fields from PDF. Please check before saving. Mobile is filled only when printed in full.`;
+  } catch (err) {
+    $('#pdfMsg').textContent = 'Could not read this PDF. Please fill manually.';
+  }
+};
+
+/* ---------- settings ---------- */
+function renderSettings() {
+  $('#productList').innerHTML = st.products.map((p, i) =>
+    `<div class="rem" style="background:#EEEDFE;color:#3C3489"><span>${esc(p)}</span><button class="btn danger" data-delp="${i}">Remove</button></div>`
+  ).join('') || '<p class="hint">No products yet.</p>';
+  $('#t_renew30').value = st.templates.renew30;
+  $('#t_renew15').value = st.templates.renew15;
+  $('#t_renew7').value = st.templates.renew7;
+  $('#t_birthday').value = st.templates.birthday;
+}
+$('#settingsBtn').onclick = () => { show('settings'); renderSettings(); };
+$('#addProductBtn').onclick = () => {
+  const n = $('#newProduct').value.trim(); if (!n) return;
+  addProduct(n); save(); $('#newProduct').value = ''; renderSettings();
+};
+$('#productList').addEventListener('click', e => {
+  const b = e.target.closest('[data-delp]'); if (!b) return;
+  const p = st.products[+b.dataset.delp];
+  if (!confirm(`Remove product "${p}" from the list? Existing customers keep their product name.`)) return;
+  st.products.splice(+b.dataset.delp, 1); save(); renderSettings();
+});
+$('#saveTpl').onclick = () => {
+  st.templates = {
+    renew30: $('#t_renew30').value, renew15: $('#t_renew15').value,
+    renew7: $('#t_renew7').value, birthday: $('#t_birthday').value
+  };
+  save(); $('#tplMsg').textContent = 'Templates saved.';
+};
+$('#resetTpl').onclick = () => {
+  st.templates = { ...DEFAULT_TEMPLATES }; save(); renderSettings(); $('#tplMsg').textContent = 'Defaults restored.';
+};
+
+/* ---------- backup and export ---------- */
+function download(name, type, content) {
+  const url = URL.createObjectURL(new Blob([content], { type }));
+  const a = document.createElement('a'); a.href = url; a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+$('#backupBtn').onclick = () => download(`star-health-backup-${todayISO()}.json`, 'application/json', JSON.stringify(st, null, 2));
+$('#csvBtn').onclick = () => {
+  const head = ['Customer name','Customer ID','Mobile','Email','Product','Policy number','Inception','Renewed on','Policy end date','Premium','Sum insured','Bonus','Members'];
+  const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const lines = st.customers.map(c => [c.name, c.custId, c.mobile, c.email, c.product, c.policyNo, fmt(c.inceptionISO), fmt(c.renewedOn), fmt(c.dueISO), c.premium, c.sum, c.bonus, c.members.map(m => `${m.name} (${m.dobISO ? fmt(m.dobISO) : ''})`).join('; ')].map(q).join(','));
+  download(`star-health-${todayISO()}.csv`, 'text/csv', [head.map(q).join(','), ...lines].join('\n'));
+};
+$('#restoreFile').onchange = async e => {
+  const file = e.target.files[0]; if (!file) return;
+  try {
+    const incoming = JSON.parse(await file.text());
+    if (!Array.isArray(incoming.customers)) throw new Error('bad');
+    const map = new Map(st.customers.map(c => [c.id, c]));
+    incoming.customers.forEach(c => map.set(c.id, normalize(c)));
+    st.customers = [...map.values()];
+    if (Array.isArray(incoming.products)) incoming.products.forEach(p => addProduct(p));
+    if (incoming.templates) st.templates = Object.assign({}, DEFAULT_TEMPLATES, incoming.templates);
+    save(); renderList();
+    alert(`Restored ${incoming.customers.length} customers.`);
+  } catch (err) { alert('This file is not a valid backup.'); }
+  e.target.value = '';
+};
+
+show('list');
+renderList();
+</script>
+</body>
+</html>
